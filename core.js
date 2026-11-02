@@ -1,6 +1,6 @@
-// CGMS / AGP 判讀核心 v2.1
+// CGMS / AGP 判讀核心 v2.2
 // 目標值：International Consensus on Time in Range (Battelino, Diabetes Care 2019)
-// 與 ADA Standards of Care 2025 §6 Glycemic Goals / §15 Pregnancy。
+// 與 ADA Standards of Care 2026 §6 Glycemic Goals / §15 Pregnancy。
 
 const TARGET_PROFILES = {
   standard: {
@@ -20,7 +20,7 @@ const TARGET_PROFILES = {
     tir: 50,
     tbrBelow70: 1,
     tbrBelow54: null,
-    tarAbove180: null,
+    tarAbove180: 50,
     tarAbove250: 10,
   },
   pregnancy: {
@@ -70,6 +70,7 @@ const DIALYSIS_SCHEDULES = {
     days: [2, 4, 6],
   },
 };
+const BASAL_KEYWORDS = ["basal insulin", "glargine", "degludec", "detemir", "nph", "lantus", "toujeo", "levemir", "tresiba", "長效"];
 const ADVANCED_KIDNEY = ["CKD_G4", "CKD_G5_ND", "HD_MWF", "HD_TTS", "PD"];
 
 function detectDelimiter(csvText) {
@@ -332,6 +333,19 @@ function resolveTargetProfile(profile = {}) {
   return TARGET_PROFILES.standard;
 }
 
+function isPregnant(profile = {}) {
+  return profile.targetGroup === "pregnancy" || /gestational|pregnan/i.test(profile.diabetesType || "");
+}
+
+function isType1(profile = {}) {
+  return /type 1/i.test(profile.diabetesType || "");
+}
+
+// 空腹高血糖門檻：非懷孕 130；懷孕 95（ADA 2026 15.8）。
+function fastingLimit(profile = {}) {
+  return isPregnant(profile) ? 95 : 130;
+}
+
 function round(valueToRound, digits = 1) {
   const factor = 10 ** digits;
   return Math.round(valueToRound * factor) / factor;
@@ -549,7 +563,7 @@ function detectPatterns(readings = [], mealTimes = {}, profile = {}) {
   return {
     nocturnalLow: nocturnal.below70Percent >= 5,
     fastingLow: fasting.below70Percent >= 5,
-    fastingHigh: Number.isFinite(fasting.average) && fasting.average > 130,
+    fastingHigh: Number.isFinite(fasting.average) && fasting.average > fastingLimit(profile),
     fastingAverage: fasting.average,
     bedtimeAverage: bedtime.average,
     overnightChange,
@@ -668,10 +682,14 @@ function buildPossibleCauses(profile, metrics, flags, patterns) {
     causes.push("夜間/空腹低血糖：basal insulin 或晚餐劑量偏高、晚餐後活動量增加、腎功能下降造成藥物作用延長，或晚餐/睡前碳水不足");
   }
   if (patterns?.overnightDrop) {
-    causes.push(`睡前到清晨下降 ${Math.abs(patterns.overnightChange)} mg/dL（≥50）：提示 basal 過量（overbasalization）或晚餐/睡前藥效過強`);
+    const drop = Math.abs(patterns.overnightChange);
+    const usesLongActing = usesRyzodeg || usesPremix || BASAL_KEYWORDS.some((keyword) => hasTherapy(profile, keyword));
+    causes.push(usesLongActing
+      ? `睡前到清晨下降 ${drop} mg/dL（≥50）：提示 basal 過量（overbasalization）或晚餐/睡前藥效過強`
+      : `睡前到清晨下降 ${drop} mg/dL（≥50）：目前未填 basal，不是 overbasalization；常見於類固醇作用夜間消退或晚餐後高血糖回落，並核對藥物是否漏填及晚間藥效`);
   }
   if (patterns?.fastingHigh && !patterns?.fastingLow && !patterns?.nocturnalLow) {
-    causes.push(`空腹平均 ${patterns.fastingAverage} mg/dL >130：basal insulin 不足、黎明現象、晚餐/宵夜過量或漏服晚間藥物`);
+    causes.push(`空腹平均 ${patterns.fastingAverage} mg/dL >${fastingLimit(profile)}${isPregnant(profile) ? "（孕期目標）" : ""}：basal insulin 不足、黎明現象、晚餐/宵夜過量或漏服晚間藥物`);
   }
   if (usesRyzodeg || usesPremix) {
     causes.push(`預混型胰島素/Ryzodeg 需同時對照早餐劑量 ${profile?.ryzodegBreakfastDose || "未填"}U、晚餐劑量 ${profile?.ryzodegDinnerDose || "未填"}U 與餐後尖峰；若早餐後高血糖合併午前低血糖，需避免只增加早餐劑量`);
@@ -764,6 +782,8 @@ function buildTreatmentSuggestions(profile, flags, patterns) {
   }
   if (usesBasal && patterns?.overnightDrop && !lowAtNight) {
     suggestions.push("睡前到清晨下降 ≥50 mg/dL：疑似 overbasalization，不宜再增加 basal；改處理餐後高血糖（prandial 或 GLP-1 RA）");
+  } else if (usesBasal && patterns?.fastingHigh && !lowAtNight && !flags.hasHypoglycemia && isPregnant(profile)) {
+    suggestions.push("孕期空腹偏高且無夜間低血糖：空腹目標 <95 mg/dL（用 insulin 者 70-95），basal 依 CGM 調整並密切追蹤，孕期胰島素需求變化快，不套用非孕期 80-130 的滴定目標");
   } else if (usesBasal && patterns?.fastingHigh && !lowAtNight && !flags.hasHypoglycemia) {
     suggestions.push("空腹偏高且無夜間低血糖：basal 可每 3 天增加 2U（或 10%）滴定至空腹 80-130 mg/dL；若 basal 已 >0.5 U/kg/day 仍未達標，改加 prandial 或 GLP-1 RA");
   }
@@ -807,7 +827,15 @@ function buildTreatmentSuggestions(profile, flags, patterns) {
   if (kidney === "TRANSPLANT") {
     suggestions.push("移植後類固醇型高血糖：以早上 NPH 或白天 prandial 覆蓋午後高峰，類固醇減量時同步減量避免低血糖");
   }
-  if (flags.highTar && !flags.hasHypoglycemia && !usesInsulin) {
+  if (flags.highTar && !flags.hasHypoglycemia && isPregnant(profile)) {
+    suggestions.push(usesInsulin
+      ? `孕期 TAR 偏高：強化餐前 insulin 的劑量與注射時機，並由營養師檢視碳水品質${isType1(profile) ? "；可討論具懷孕專屬目標的 AID" : ""}`
+      : "孕期 TAR 偏高：先調整飲食，未達標時加 insulin（GDM 與 T2D 懷孕的首選）");
+  } else if (flags.highTar && !flags.hasHypoglycemia && isType1(profile)) {
+    suggestions.push(usesInsulin
+      ? "T1D 低血糖少而餐後 TAR 高：強化餐前 insulin 的劑量、注射時機與醣量估算，並可討論 AID"
+      : "第 1 型糖尿病需要 insulin：請確認治療欄位是否漏填與實際用藥");
+  } else if (flags.highTar && !flags.hasHypoglycemia && !usesInsulin) {
     suggestions.push("未使用 insulin 且 TAR 偏高：可評估加上或調整 GLP-1 RA、SGLT2 inhibitor（依 eGFR 與心腎共病），仍未達標再考慮 basal insulin");
   } else if (flags.highTar && !flags.hasHypoglycemia) {
     suggestions.push("若低血糖少而餐後 TAR 高，可考慮強化餐前治療、調整 GLP-1 RA/SGLT2 inhibitor 適應性或餐前 insulin 策略");

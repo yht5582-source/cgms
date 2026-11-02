@@ -533,7 +533,7 @@
   $("downloadJson").addEventListener("click", () => {
     const { lifestyleNotes, ...profile } = profileFromForm();
     const payload = {
-      tool: "CGMS / AGP 判讀工作台 v2.1",
+      tool: "CGMS / AGP 判讀工作台 v2.2",
       metrics: { ...currentMetrics, dailySummary: undefined, startDate: undefined, endDate: undefined },
       patterns: currentPatterns,
       analysis: currentAnalysis,

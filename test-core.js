@@ -253,4 +253,38 @@ for (let d = 0; d < 3; d += 1) {
 const night = detectPatterns(nightReadings, {}, {});
 assert.equal(night.overnightDrop, true);
 
+// v2.2：懷孕空腹門檻、T1D/懷孕不建議 GLP-1/SGLT2、未用 basal 不提示 overbasalization、高風險 TAR >180。
+{
+  const fastingReadings = Array.from({ length: 8 }, (_, i) => ({ timestamp: new Date(2026, 9, 12, 5, i * 15), glucoseMgDl: 110 }));
+  assert.equal(core.detectPatterns(fastingReadings, {}, { diabetesType: "type 1 diabetes pregnancy" }).fastingHigh, true);
+  assert.equal(core.detectPatterns(fastingReadings, {}, { diabetesType: "type 2 diabetes", targetGroup: "pregnancy" }).fastingHigh, true);
+  assert.equal(core.detectPatterns(fastingReadings, {}, { diabetesType: "type 2 diabetes" }).fastingHigh, false);
+
+  const highTar = { activeDays: 14, capturePercent: 90, tir70to180: 50, tbrBelow70: 1, tbrBelow54: 0, tarAbove180: 49, tarAbove250: 12, tirPregnancy: 40, tbrBelow63: 1, tarAbove140: 59, cv: 30 };
+  const tx = (profile, patterns = {}) => core.analyzeAgp({ metrics: highTar, profile, patterns }).treatmentSuggestions.join("\n");
+  assert.doesNotMatch(tx({ diabetesType: "type 1 diabetes pregnancy", therapy: ["basal insulin", "prandial insulin"] }), /GLP-1|SGLT2/);
+  assert.match(tx({ diabetesType: "type 1 diabetes pregnancy", therapy: ["basal insulin", "prandial insulin"] }), /孕期 TAR.*AID/);
+  assert.match(tx({ diabetesType: "gestational diabetes", therapy: [] }), /先調整飲食.*insulin/);
+  assert.doesNotMatch(tx({ diabetesType: "gestational diabetes", therapy: [] }), /GLP-1|SGLT2/);
+  assert.doesNotMatch(tx({ diabetesType: "type 1 diabetes", therapy: ["basal insulin", "prandial insulin"] }), /GLP-1|SGLT2/);
+  assert.match(tx({ diabetesType: "type 1 diabetes", therapy: [] }), /需要 insulin/);
+  assert.match(tx({ diabetesType: "type 2 diabetes", therapy: [] }), /GLP-1 RA、SGLT2/);
+  assert.match(tx({ diabetesType: "type 2 diabetes", therapy: ["basal insulin"] }), /GLP-1 RA\/SGLT2/);
+  const pregBasal = tx({ diabetesType: "type 1 diabetes pregnancy", therapy: ["basal insulin"] }, { fastingHigh: true, fastingAverage: 110 });
+  assert.match(pregBasal, /空腹目標 <95/);
+  assert.doesNotMatch(pregBasal, /每 3 天增加/);
+  assert.match(tx({ diabetesType: "type 2 diabetes", therapy: ["basal insulin"] }, { fastingHigh: true, fastingAverage: 150 }), /80-130/);
+
+  const causes = (therapy) => core.analyzeAgp({ metrics: highTar, profile: { diabetesType: "type 2 diabetes", therapy }, patterns: { overnightDrop: true, overnightChange: -70 } }).possibleCauses.join("\n");
+  assert.match(causes(["DPP-4 inhibitor"]), /不是 overbasalization/);
+  assert.match(causes(["basal insulin"]), /basal 過量/);
+  assert.match(causes(["Ryzodeg"]), /basal 過量/);
+  assert.match(causes(["premixed insulin"]), /basal 過量/);
+  assert.match(causes(["Glargine 20U HS"]), /basal 過量/);
+
+  const row = (actual) => core.evaluateTargets({ tarAbove180: actual }, core.TARGET_PROFILES.highRisk).find((item) => item.key === "tarAbove180");
+  assert.equal(row(49).met, true);
+  assert.equal(row(50).met, false);
+}
+
 console.log("test-core: all assertions passed");

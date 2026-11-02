@@ -33,10 +33,13 @@ assert.ok(ctx["t1d-hypo"].a.safetyAlerts.some((text) => /Level 2/.test(text)));
 assert.ok(ctx.overbasal.a.possibleCauses.some((text) => /overbasalization/.test(text)));
 assert.ok(ctx.hd.a.safetyAlerts.some((text) => /透析日低血糖/.test(text)));
 assert.ok(ctx.steroid.a.treatmentSuggestions.some((text) => /NPH/.test(text)));
-assert.ok(ctx.steroid.a.possibleCauses.some((text) => /basal 過量/.test(text)), "案例 6 的工具盲點文字依賴此提示");
+assert.ok(ctx.steroid.a.possibleCauses.some((text) => /不是 overbasalization/.test(text)), "案例 6 應排除 overbasalization");
+assert.ok(!ctx.steroid.a.possibleCauses.some((text) => /basal 過量/.test(text)));
 assert.ok(ctx.breakfast.a.treatmentSuggestions.some((text) => /GLP-1 RA、SGLT2/.test(text)), "案例 1 工具盲點");
-assert.ok(ctx.pregnancy.a.treatmentSuggestions.some((text) => /GLP-1 RA\/SGLT2/.test(text)), "案例 5 工具盲點");
-assert.equal(ctx.pregnancy.pt.fastingHigh, false, "案例 5 工具盲點");
+assert.ok(!ctx.pregnancy.a.treatmentSuggestions.some((text) => /GLP-1|SGLT2/.test(text)), "案例 5 不應建議 GLP-1/SGLT2");
+assert.ok(ctx.pregnancy.a.possibleCauses.some((text) => />95（孕期目標）/.test(text)), "案例 5 應提示孕期空腹");
+assert.ok(ctx.pregnancy.a.treatmentSuggestions.some((text) => /空腹目標 <95/.test(text)));
+assert.equal(ctx.pregnancy.pt.postLunchSpike, false, "案例 5 工具盲點");
 
 // 考題：20 題、10+10、A-D 各 5、正確選項不偏長。
 assert.equal(QUIZ.length, 20);

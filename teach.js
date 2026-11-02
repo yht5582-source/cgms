@@ -1,4 +1,4 @@
-// CGMS 教學模組 v2.1：示範病例（合成資料）、考題、心智圖。
+// CGMS 教學模組 v2.2：示範病例（合成資料）、考題、心智圖。
 // 病例的指標與 AGP 全部由 core.js 從合成讀值算出，文字中的數字以函式帶入，不手寫。
 (function (root) {
   const core = root.AgpCore || (typeof require !== "undefined" ? require("./core.js") : null);
@@ -123,7 +123,7 @@
         { q: "哪些訊號指向 overbasalization？", a: (c) => `睡前到清晨下降 ≥50 mg/dL（本例 ${Math.abs(c.pt.overnightChange)}）、有低血糖（TBR <70 ${c.m.tbrBelow70}%，半夜 0-6 點有 ${c.m.timeWindows.nocturnal.below70Percent}% 的讀值 <70）、變異偏大（CV ${c.m.cv}%），basal 也已達 0.66 U/kg。basal 正在代替不足的餐時覆蓋。`, s: "ADA 2026 §9、9.26" },
         { q: "處方怎麼改？", a: () => "不加 basal，反而要減量（工具建議 10-20%），先把夜間低血糖處理掉，同時補上餐後覆蓋：加 GLP-1 RA 或 GIP/GLP-1 RA，或晚餐前 prandial insulin。晚餐份量與飯後活動也一起檢視。之後用 AGP 確認夜間曲線是否變平。", s: "ADA 2026 §9 Combination Injectable Therapy" },
       ],
-      trap: "≥50 mg/dL 是提示訊號，不是診斷。工具依差值提示，本身無法判斷機轉；第 6 例有同樣的夜間下降，但病人根本沒有打 basal。",
+      trap: "≥50 mg/dL 是提示訊號，不是診斷。工具只能依差值與填寫的藥物提示，無法確認機轉；第 6 例有同樣的夜間下降，但病人根本沒有打 basal。",
       take: "空腹達標而 HbA1c 未達標，下一步是找餐後高血糖，不是繼續加 basal。",
       expect: (c) => c.pt.overnightDrop && c.pt.postDinnerSpike && c.pt.nocturnalLow && !c.pt.fastingHigh && c.f.lowTir && Math.abs(c.gap) < 0.7 && c.m.cv > 36,
     },
@@ -175,7 +175,7 @@
       hx: "72 歲男性，T2D 22 年，血液透析一三五早班（08:00-12:00），Ryzodeg 早 18U、晚 10U。Hb 9.8 g/dL，每次透析給 ESA。HbA1c 6.3%，家人認為控制得很好。透析前早餐常吃不完，下機時偶爾冒冷汗，透析後晚餐吃比較多。",
       steps: [
         { q: "這個 HbA1c 能信嗎？", a: (c) => `要保留。GMI ${c.m.gmi}% 比 HbA1c ${c.p.hba1c}% 高 ${Math.abs(c.gap)}%。貧血、ESA、紅血球壽命縮短都可能讓透析病人的 HbA1c 偏低。不過 GMI 只提示兩者有落差，不是 HbA1c 的校正值，感測器品質與透析時段的準確度也要一起確認。`, s: "ADA 2026 §11；Front Endocrinol 2026" },
-        { q: "該用哪一組目標？", a: (c) => `CKD G5/透析屬高風險族群：TIR >50%、TBR <70 <1%、TAR >250 <10%。本例 TIR ${c.m.tir70to180}% 已達標，但 TBR ${c.m.tbrBelow70}% 超標。若誤用一般成人的 TIR >70%，會把治療往加藥方向推。`, s: "Battelino 2019 Table 3" },
+        { q: "該用哪一組目標？", a: (c) => `CKD G5/透析屬高風險族群：TIR >50%、TBR <70 <1%、TAR >250 <10%，ADA 2026 另列 TAR >180 <50%。本例 TIR ${c.m.tir70to180}% 已達標，但 TBR ${c.m.tbrBelow70}% 超標。若誤用一般成人的 TIR >70%，會把治療往加藥方向推。`, s: "Battelino 2019 Table 3；ADA 2026 §6" },
         { q: "透析日和非透析日要分開看，怎麼調？", a: (c) => `透析日 TBR ${c.pt.dialysisDaySummary.dialysis.below70Percent}%，非透析日 ${c.pt.dialysisDaySummary.nonDialysis.below70Percent}%，低血糖集中在透析日上午。早餐吃不完又打足 18U，是最先要核對的環節：先確認早餐量與透析中補食，再評估透析日早餐劑量減量，晚餐劑量看透析後高血糖與夜間血糖一起決定。低血糖優先用葡萄糖處理。長期可與腎臟科討論 GLP-1 RA。`, s: "ADA 2026 6.15、9.11" },
       ],
       trap: "工具自動套用高風險目標、也會分出透析日，但不知道透析班別與實際進食量。下機時若冒冷汗，要驗指尖血糖確認，不能只看感測器。低血糖處置避開高鉀果汁（柳橙汁）是腎臟病的臨床考量。",
@@ -204,9 +204,9 @@
         { q: "這份 AGP 怎麼讀？", a: (c) => `TIR ${c.m.tirPregnancy}%、TAR >140 ${c.m.tarAbove140}% 都未達標，TBR <63 ${c.m.tbrBelow63}% 在目標內。若用非懷孕的 70-180，TIR 是 ${c.m.tir70to180}%，看起來已達標，會低估問題。空腹平均 ${c.pt.fastingAverage} mg/dL 也高於懷孕的 <95 目標。HbA1c 在懷孕期間本來就略低，要以血糖資料為主。`, s: "ADA 2026 15.8、15.9" },
         { q: "怎麼調整？", a: () => "重點在餐後：懷孕進展時 bolus 占每日總量的比例變大，可提早餐前注射時間，並調整早餐劑量與碳水品質（轉介營養師）。ADA 2026 建議 T1D 孕婦使用具懷孕專屬目標的 AID。若胰島素需要量快速明顯下降，可能代表胎盤功能不足，要進一步評估。", s: "ADA 2026 §15、15.19" },
       ],
-      trap: "工具的空腹高血糖門檻是非懷孕的 130 mg/dL，所以本例不會提示空腹問題，但懷孕目標是 <95。餐前注射與滴定建議也不是孕期專用；通用建議裡的 GLP-1 RA、SGLT2 抑制劑不適用於這位 T1D 孕婦。請以 ADA §15 為準。",
+      trap: "工具的餐後尖峰仍以 ≥180 或上升 ≥60 判斷，本例午餐後不會被標示，但孕期目標是餐後 1 小時 <140 或 2 小時 <120。判斷餐後時要對照 ADA §15 的數字。",
       take: "換族群就換刻度：同一份資料，70-180 看起來達標，63-140 才看得出問題。",
-      expect: (c) => c.tgt.key === "pregnancy" && c.m.tirPregnancy < 70 && c.m.tarAbove140 >= 25 && c.m.tbrBelow63 < 4 && c.m.tir70to180 > 80 && c.pt.fastingAverage >= 95 && !c.pt.fastingHigh,
+      expect: (c) => c.tgt.key === "pregnancy" && c.m.tirPregnancy < 70 && c.m.tarAbove140 >= 25 && c.m.tbrBelow63 < 4 && c.m.tir70to180 > 80 && c.pt.fastingHigh && !c.pt.postLunchSpike,
     },
     {
       id: "steroid",
@@ -229,7 +229,7 @@
         { q: "夜間下降 ≥50 是 overbasalization 嗎？", a: (c) => `不是。工具算出睡前到清晨下降 ${Math.abs(c.pt.overnightChange)} mg/dL，但病人沒有打 basal。這是類固醇作用夜間消退，不是胰島素過量。同一個數字要配合用藥才能解釋。GMI ${c.m.gmi}% 高於 HbA1c ${c.p.hba1c}%，也可能反映類固醇才開始不久或移植後貧血。`, s: "ADA 2026 §9、§16" },
         { q: "用什麼藥對得上這個型態？", a: () => "與 prednisolone 同時給早上 NPH，讓作用時間對上午後的血糖高峰，再視需要加午餐或晚餐前 prandial。睡前長效 basal 主要壓空腹與半夜，對不上型態，還可能造成清晨低血糖。類固醇減量時，insulin 要同步減，否則會低血糖。", s: "ADA 2026 §16" },
       ],
-      trap: "工具的原因清單會列出「提示 basal 過量或晚餐/睡前藥效過強」，本例兩者都不成立。ADA 的 NPH 建議出自住院章節，用於門診時要自行評估並提供低血糖衛教。",
+      trap: "工具會依填寫的藥物排除 overbasalization，藥物漏填就可能判斷錯誤。ADA 的 NPH 建議出自住院章節，用於門診時要自行評估並提供低血糖衛教。",
       take: "同樣的夜間下降，第 2 例要減 basal，本例卻是要加早上 NPH。",
       expect: (c) => c.pt.overnightDrop && !c.pt.fastingHigh && !c.f.hasHypoglycemia && c.m.tarAbove180 >= 25 && c.m.tbrBelow70 < 1 && c.gap <= -0.5 && c.pt.fastingAverage < 130,
     },
@@ -272,7 +272,7 @@
   const QUIZ = [
     { lv: "basic", q: "要用 AGP 判讀整體型態，資料至少需要符合哪一項？", o: ["配戴 14 天，且感測器有效時間 ≥70%", "配戴 7 天，且感測器有效時間達到 90% 以上", "配戴 10 天，且每天掃描至少 8 次", "配戴 30 天，且有效時間 ≥50%"], a: 0, e: "標準是 14 天、70%。超過 70% 的 14 天資料與 3 個月的平均血糖、TIR 高度相關。", s: "Battelino 2019 Table 2；ADA 2026 §6" },
     { lv: "basic", q: "一般非懷孕成人 T1D/T2D，下列目標何者正確？", o: ["TIR >50%", "TBR <54 mg/dL <1%", "TAR >250 mg/dL <25%", "CV ≤45%"], a: 1, e: "TIR >70%、TBR <70 <4%、TBR <54 <1%、TAR >180 <25%、TAR >250 <5%、CV ≤36%。", s: "Battelino 2019 Table 3；ADA 2026 §6" },
-    { lv: "basic", q: "高齡或高風險族群的 CGM 目標，哪一組正確？", o: ["TIR >70%、TBR <70 <4%", "TIR >60%、TBR <70 <2%", "TIR >50%、TBR <70 <1%", "TIR >40%、TBR <54 <1%"], a: 2, e: "目標放寬 TIR，但收緊低血糖：TIR >50%、TBR <70 <1%、TAR >250 <10%。", s: "Battelino 2019 Table 3" },
+    { lv: "basic", q: "高齡或高風險族群的 CGM 目標，哪一組正確？", o: ["TIR >70%、TBR <70 <4%", "TIR >60%、TBR <70 <2%", "TIR >50%、TBR <70 <1%", "TIR >40%、TBR <54 <1%"], a: 2, e: "目標放寬 TIR，但收緊低血糖：TIR >50%、TBR <70 <1%、TAR >250 <10%；ADA 2026 另列 TAR >180 <50%。", s: "Battelino 2019 Table 3；ADA 2026 §6" },
     { lv: "basic", q: "血糖變異係數 (CV) 的常用目標是多少？", o: ["≤15%", "≤25%", "≤30%", "≤36%"], a: 3, e: "目標 ≤36%。ADA 另註明，用 insulin 或 sulfonylurea 的人，部分研究顯示 <33% 對低血糖有額外保護。", s: "ADA 2026 §6 CGM 指標表" },
     { lv: "basic", q: "CGM 平均血糖 154 mg/dL，GMI 約為多少？", o: ["7.0%", "6.5%", "7.5%", "8.0%"], a: 0, e: "GMI (%) = 3.31 + 0.02392 × 平均血糖，算出 7.0%。", s: "Bergenstal 2018" },
     { lv: "basic", q: "T1D 懷孕的 CGM 目標範圍是？", o: ["70-180 mg/dL，TIR >70%", "63-140 mg/dL，TIR >70%", "70-140 mg/dL，TIR >50%", "54-120 mg/dL，TIR >90%"], a: 1, e: "目標範圍 63-140 mg/dL，TIR >70%、<63 <4%、<54 <1%、>140 <25%。", s: "ADA 2026 §15；Battelino 2019 Table 4" },
@@ -300,7 +300,7 @@
       ["2 再看安全", [["TBR <70 <4%、<54 <1%", "T19"], ["高風險：TBR <70 <1%", "T19"], ["<54 超標：問感知不良，備升糖素", "A6"], ["CV ≤36%；用 insulin/SU 可參考 <33%", "A6"]]],
       ["3 看整體控制", [["TIR >70%、TAR >180 <25%、>250 <5%", "T19"], ["TIR 每增 5% 有臨床益處", "T19"], ["TIR 70% ≈ HbA1c 7%，個體差異大", "B19"], ["GRI：0-100 分，A-E 區，越低越好", "G26"]]],
       ["4 最後看時段", [["夜間與空腹：basal、晚餐藥", "工具"], ["單餐尖峰：該餐份量與藥效", "工具"], ["下午到傍晚：想到類固醇", "A16"], ["透析日與非透析日分開看", "F26"]]],
-      ["族群與目標", [["一般：70-180，TIR >70%", "T19"], ["高齡高風險：TIR >50%、TAR >250 <10%", "T19"], ["T1D 懷孕：63-140，TIR >70%", "A15"], ["T2D 懷孕與 GDM：時間目標證據有限", "A15"]]],
+      ["族群與目標", [["一般：70-180，TIR >70%", "T19"], ["高齡高風險：TIR >50%、TAR >180 <50%、>250 <10%", "A6"], ["T1D 懷孕：63-140，TIR >70%", "A15"], ["T2D 懷孕與 GDM：時間目標證據有限", "A15"]]],
       ["HbA1c 與 GMI", [["GMI = 3.31 + 0.02392 × 平均血糖", "B18"], ["28% 的人相差 ≥0.5%", "B18"], ["CKD 晚期與透析：HbA1c 較不可靠", "A11"], ["GMI 提示落差，不是校正值", "F26"]]],
     ],
     right: [
