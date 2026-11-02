@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-180.png">
-    <link rel="stylesheet" href="styles.css?v=2.0">
+    <link rel="stylesheet" href="styles.css?v=2.1">
   </head>
   <body>
     <header class="topbar">
@@ -20,7 +20,14 @@
       <div class="privacy-note">資料只在瀏覽器本機處理</div>
     </header>
 
-    <main class="workspace">
+    <nav class="view-tabs" role="tablist" aria-label="頁面">
+      <button type="button" id="tab-tool" role="tab" aria-selected="true">判讀工作台</button>
+      <button type="button" id="tab-cases" role="tab" aria-selected="false">示範病例 6</button>
+      <button type="button" id="tab-quiz" role="tab" aria-selected="false">考題 20</button>
+      <button type="button" id="tab-map" role="tab" aria-selected="false">心智圖</button>
+    </nav>
+
+    <main class="workspace" id="view-tool">
       <aside class="input-panel">
         <section class="panel">
           <h2>1. 匯入 CGMS</h2>
@@ -206,11 +213,47 @@
       </aside>
     </main>
 
+    <section class="teach" id="view-cases" hidden>
+      <p class="teach-intro">六例皆為合成資料，AGP 與指標由本工具的引擎即時算出。可先自己判讀，再展開答案，或帶入工作台看完整報告。</p>
+      <div class="case-tabs" id="caseTabs" role="tablist" aria-label="示範病例"></div>
+      <div id="caseBody"></div>
+    </section>
+
+    <section class="teach" id="view-quiz" hidden>
+      <div class="quiz-bar">
+        <div class="seg" id="quizFilter" role="group" aria-label="題目難度">
+          <button type="button" data-lv="all" aria-pressed="true">全部 20</button>
+          <button type="button" data-lv="basic" aria-pressed="false">基礎 10</button>
+          <button type="button" data-lv="adv" aria-pressed="false">高階 10</button>
+        </div>
+        <span class="quiz-score" id="quizScore" aria-live="polite"></span>
+        <button type="button" class="icon-button" id="quizReset">重新作答</button>
+      </div>
+      <div class="quiz-list" id="quizList"></div>
+    </section>
+
+    <section class="teach" id="view-map" hidden>
+      <div class="quiz-bar">
+        <p class="teach-intro">左邊是判讀順序，右邊是處置。點節點展開，小字是出處代碼。</p>
+        <div class="map-actions">
+          <button type="button" class="icon-button" id="mapOpen">全部展開</button>
+          <button type="button" class="icon-button" id="mapClose">全部收合</button>
+        </div>
+      </div>
+      <div class="mm" id="mm"></div>
+      <section class="panel refs">
+        <h2>參考文獻</h2>
+        <ul id="refList"></ul>
+        <p class="status">原文查證日期 2026-11-02。教學內容依 ADA Standards of Care 2026；工作台目標值來源見頁尾。</p>
+      </section>
+    </section>
+
     <footer class="footer">
-      <p>v2.0 · 規則式臨床輔助工具，不取代醫療人員判斷；資料不會上傳。目標值依 International Consensus on Time in Range（Diabetes Care 2019;42:1593）與 ADA Standards of Care 2025 §6、§15。</p>
+      <p>v2.1 · 規則式臨床輔助工具，不取代醫療人員判斷；資料不會上傳。目標值依 International Consensus on Time in Range（Diabetes Care 2019;42:1593）與 ADA Standards of Care 2025 §6、§15。</p>
     </footer>
 
-    <script src="core.js?v=2.0"></script>
-    <script src="app.js?v=2.0"></script>
+    <script src="core.js?v=2.1"></script>
+    <script src="app.js?v=2.1"></script>
+    <script src="teach.js?v=2.1"></script>
   </body>
 </html>

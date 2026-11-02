@@ -1,5 +1,5 @@
-const SHELL_CACHE = "cgms-shell-v2.0";
-const SHELL = ["./", "index.html", "styles.css?v=2.0", "core.js?v=2.0", "app.js?v=2.0", "manifest.webmanifest", "icon.svg", "icon-180.png"];
+const SHELL_CACHE = "cgms-shell-v2.1";
+const SHELL = ["./", "index.html", "styles.css?v=2.1", "core.js?v=2.1", "app.js?v=2.1", "teach.js?v=2.1", "manifest.webmanifest", "icon.svg", "icon-180.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

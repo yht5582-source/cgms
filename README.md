@@ -13,6 +13,12 @@
 - 以規則式邏輯輸出可能原因、飲食調整關鍵點、治療建議與可複製臨床報告。
 - 可下載匿名 JSON 摘要；不預設上傳或儲存 PHI。
 
+## v2.1 教學分頁（2026-11-02）
+
+- 新增分頁：示範病例 6 例（`#cases`）、考題 20 題（基礎 10、高階 10，`#quiz`）、心智圖（`#map`）。內容與合成資料產生器都在 `teach.js`。
+- 病例用固定種子產生 14 天合成讀值，AGP 與指標由 `core.js` 即時算出，文字中的數字以函式帶入；「帶入工作台」走與 CSV 相同的流程。
+- 內容依 ADA Standards of Care 2026 與 International Consensus on TIR 2019 查證，出處列於心智圖分頁。
+
 ## v2.0 除錯與優化（2026-10-25）
 
 - 修正：mmol/L 檔案原本血糖值變成 undefined（所有指標 NaN），現自動換算 mg/dL。
@@ -30,6 +36,7 @@
 ```bash
 ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node test-core.js
 ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node test-ui.js
+~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node test-teach.js
 ```
 
 iOS 原生版（`ios/CGMSNative`）尚未同步 v2.0 規則。

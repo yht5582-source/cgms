@@ -1,4 +1,4 @@
-// CGMS / AGP 判讀核心 v2.0
+// CGMS / AGP 判讀核心 v2.1
 // 目標值：International Consensus on Time in Range (Battelino, Diabetes Care 2019)
 // 與 ADA Standards of Care 2025 §6 Glycemic Goals / §15 Pregnancy。
 

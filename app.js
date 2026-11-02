@@ -148,6 +148,31 @@
     return `${parts.join("；")}。`;
   }
 
+  // 示範病例：把合成資料與病人背景帶入工作台，走與 CSV 相同的分析流程。
+  function loadDemo({ label, item, readings }) {
+    const p = item.profile;
+    $("diabetesType").value = p.diabetesType;
+    $("targetGroup").value = "";
+    $("kidneyContext").value = p.kidneyContext;
+    $("hba1c").value = p.hba1c;
+    document.querySelectorAll("input[name='therapy']").forEach((box) => {
+      box.checked = p.therapy.includes(box.value);
+    });
+    $("ryzodegBreakfastDose").value = p.ryzodegB || "";
+    $("ryzodegDinnerDose").value = p.ryzodegD || "";
+    $("therapyNotes").value = p.notes;
+    $("lifestyleNotes").value = p.lifestyle;
+    $("breakfastTime").value = item.meals.breakfast;
+    $("lunchTime").value = item.meals.lunch;
+    $("dinnerTime").value = item.meals.dinner;
+    $("analysisDays").value = "14";
+    allReadings = readings;
+    sourceLabel = label;
+    updateManualLabels();
+    const metrics = analyzeCsv();
+    setStatus(describeImport(metrics), false);
+  }
+
   async function handleCsvText(csvText, label) {
     try {
       const readings = core.parseLibreCsv(csvText);
@@ -229,8 +254,8 @@
     return currentAnalysis?.targetProfile?.range || [70, 180];
   }
 
-  function drawGrid(svg, { y, left, right, lines }) {
-    const [low, high] = targetRange();
+  function drawGrid(svg, { y, left, right, lines, range = targetRange() }) {
+    const [low, high] = range;
     svg.appendChild(svgEl("rect", { x: left, y: y(high), width: right - left, height: y(low) - y(high), fill: "#e7f5ee" }));
     lines.forEach((line) => {
       svg.appendChild(svgEl("line", { x1: left, x2: right, y1: y(line), y2: y(line), stroke: line === low || line === high ? "#16794c" : "#9aa9b4", "stroke-dasharray": "4 5", "stroke-width": line === low || line === high ? 1.2 : 1 }));
@@ -291,8 +316,7 @@
     host.appendChild(svg);
   }
 
-  function renderAgp(metrics) {
-    const host = $("agpChart");
+  function renderAgp(metrics, host = $("agpChart"), range = targetRange()) {
     const points = (metrics.hourlySummary || []).filter((item) => item.median !== null);
     if (!points.length) {
       host.className = "chart empty";
@@ -313,8 +337,8 @@
     const x = (hour) => left + (hour / 24) * (right - left);
     const y = (glucose) => bottom - ((Math.max(minG, Math.min(maxG, glucose)) - minG) / (maxG - minG)) * (bottom - top);
     const svg = makeSvg(width, height, "AGP percentile");
-    const [low, high] = targetRange();
-    drawGrid(svg, { y, left, right, lines: [...new Set([54, low, high, 250])].sort((a, b) => a - b) });
+    const [low, high] = range;
+    drawGrid(svg, { y, left, right, lines: [...new Set([54, low, high, 250])].sort((a, b) => a - b), range });
 
     // 每小時分位數畫在該小時中點，並在 0 與 24 點以首尾值延伸。
     const sample = [
@@ -509,7 +533,7 @@
   $("downloadJson").addEventListener("click", () => {
     const { lifestyleNotes, ...profile } = profileFromForm();
     const payload = {
-      tool: "CGMS / AGP 判讀工作台 v2.0",
+      tool: "CGMS / AGP 判讀工作台 v2.1",
       metrics: { ...currentMetrics, dailySummary: undefined, startDate: undefined, endDate: undefined },
       patterns: currentPatterns,
       analysis: currentAnalysis,
@@ -529,6 +553,8 @@
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+
+  window.CgmsApp = { loadDemo, drawAgp: renderAgp };
 
   updateManualLabels();
   analyze(manualMetricsFromForm(), manualPatterns(), []);
